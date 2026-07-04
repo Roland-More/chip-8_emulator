@@ -19,6 +19,7 @@ struct Chip8 {
 
     framebuffer: [bool; 2048], // 64 * 32 = 2048
 
+    // program counter, points to the next instruction in memory
     pc: u16,
 
     memory: [u8; 4096]
@@ -43,13 +44,72 @@ impl Chip8 {
     fn load_rom(&mut self, rom: &str) -> io::Result<()> {
         let bytes = fs::read(rom)?;
 
-        if bytes.len() <= 3896 {
+        if bytes.len() <= 4096 - 0x200 {
             for (i, byte) in bytes.iter().enumerate() {
                 self.memory[0x200 + i] = *byte; // Load starting at 0x200
             }
+            self.pc = 0x200;
         }
 
         Ok(())
+    }
+
+    // Process the next instruction
+    fn execute(&mut self) {
+        // Store the instruction opcode
+        let opcode = ((self.memory[self.pc as usize] as u16) << 8) |
+                        (self.memory[(self.pc + 1) as usize] as u16);
+
+        // move pc to the next instruction
+        self.pc += 2;
+
+        // execute instruction
+        match opcode {
+            // 00E0 - CLS
+            // Clear the display.
+            0x00E0 => {
+                self.framebuffer = [false; 2048];
+            }
+            // 00EE - RET
+            // Return from a subroutine.The interpreter sets the program counter to the address at the top of the stack,
+            // then subtracts 1 from the stack pointer.
+            0x00EE => {
+                // The stack pointer should never be 0 when this instruction get executed, the program is broken
+                if self.stack_ptr == 0 {
+                    eprintln!("Error: Stack Underflow! RET called while stack pointer is 0.");
+                    // Handle the graceful crash/halt here
+                    return;
+                }
+
+                self.pc = self.stack[self.stack_ptr as usize];
+                self.stack_ptr -= 1;
+            }
+            // 1nnn - JP addr
+            // Jump to location nnn. The interpreter sets the program counter to nnn.
+            0x1000..=0x1FFF => {
+                self.pc = opcode & 0x0FFF;
+            }
+            // 2nnn - CALL addr
+            // Call subroutine at nnn. The interpreter increments the stack pointer, then puts the current PC on the top
+            // of the stack. The PC is then set to nnn.
+            0x2000..=0x2FFF => {
+                self.stack_ptr += 1;
+                self.stack[self.stack_ptr as usize] = self.pc;
+                self.pc = opcode & 0x0FFF;
+            }
+            // 3xkk - SE Vx, byte
+            // Skip next instruction if Vx = kk. The interpreter compares register Vx to kk, and if they are equal,
+            // increments the program counter by 2.
+            0x3000..=0x3FFF => {
+                let vx = ((opcode >> 8) & 0x000F) as usize;
+                let kk = opcode as u8; // second byte
+                if self.registers[vx] == kk {
+                    self.pc += 2;
+                }
+            }
+
+            _ => ()
+        }
     }
 }
 
@@ -89,11 +149,16 @@ fn main() -> Result<(), u32> {
 
     // Mainloop
     while window.is_open() && !window.is_key_down(Key::Escape) {
+        // Process the next instruction
+        chip.execute();
+
+        // Translate the internal buffer to the window buffer
         // fuses buffer and chip.framebuffer and iterates over them returning tuples
         for (pixel, &is_white) in buffer.iter_mut().zip(chip.framebuffer.iter()) {
             *pixel = if is_white { 0xFFFFFF } else { 0x000000 };
         }
 
+        // render
         window.update_with_buffer(&buffer, WIDTH, HEIGHT).unwrap();
     }
 
