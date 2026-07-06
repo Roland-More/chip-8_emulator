@@ -1,5 +1,4 @@
-// This module containts the chip's internal
-// structure and initialization functions
+// This module containts the chip's internal structure and initialization functions
 use std::fs;
 use std::io;
 

@@ -2,7 +2,6 @@ mod chip8;
 use chip8::Chip8;
 
 mod instructions;
-// use instructio
 
 use minifb::{Key, Window, WindowOptions};
 
