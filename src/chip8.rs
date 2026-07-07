@@ -5,7 +5,7 @@ use std::io;
 // Struct for the chip's internals
 pub struct Chip8 {
     pub registers: [u8; 16],
-    index_reg: u16,
+    pub index_reg: u16,
 
     pub stack: [u16; 32],
     pub stack_ptr: u8,
