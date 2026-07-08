@@ -1,4 +1,6 @@
 // This module contains the logic for all the instructions of the Chip-8 specification
+use rand;
+
 use crate::Chip8;
 
 impl Chip8 {
@@ -180,6 +182,50 @@ impl Chip8 {
             // Jump to location nnn + V0. The program counter is set to nnn plus the value of V0.
             0xB000..=0xBFFF => {
                 self.pc = (opcode & 0x0FFF) + (self.registers[0x0] as u16);
+            }
+            // Cxkk - RND Vx, byte
+            // Set Vx = random byte AND kk. The interpreter generates a random number from 0 to 255, which is then
+            // ANDed with the value kk. The results are stored in Vx. See instruction 8xy2 for more information on AND
+            0xC000..=0xCFFF => {
+                let kk = opcode as u8;
+                self.registers[vx] = rand::random_range(0x0..=0xFF) & kk;
+            }
+            // Dxyn - DRW Vx, Vy, nibble
+            // Display n-byte sprite starting at memory location I at (Vx, Vy), set VF = collision. The interpreter reads n
+            // bytes from memory, starting at the address stored in I. These bytes are then displayed as sprites on screen
+            // at coordinates (Vx, Vy). Sprites are XOR’d onto the existing screen. If this causes any pixels to be erased,
+            // VF is set to 1, otherwise it is set to 0. If the sprite is positioned so part of it is outside the coordinates of
+            // the display, it wraps around to the opposite side of the screen.
+            0xD000..=0xDFFF => {
+                let n = (opcode as u8) & 0x0F;
+                // Default if no pixels are erased
+                self.registers[0xF] = 0;
+                // Iterate through the to-be-drawn bytes
+                for i in 0..n {
+                    // Get the current byte
+                    let byte = self.memory[(self.index_reg + (i as u16)) as usize];
+                    // Iterate through the bits
+                    for b in 0..8 {
+                        let bit = ((byte >> (7-b)) & 0x01) == 1;
+                        // Drawing and checking only needed if bit is 1
+                        if bit {
+                            let (mut x, mut y) = ((self.registers[vx] + b) as usize, (self.registers[vy] + i) as usize);
+                            // Wrap around if out of bounds
+                            if x >= 64 {
+                                x -= 64;
+                            }
+                            if y >= 32 {
+                                y -= 32;
+                            }
+                            // Get the on-screen pixel
+                            let pixel = &mut self.framebuffer[x + y * 64];
+                            // If it is already white, write 1 to VF
+                            if *pixel { self.registers[0xF] = 1 }
+                            // XOR the bits
+                            *pixel ^= bit;
+                        }
+                    }
+                }
             }
 
             _ => {
