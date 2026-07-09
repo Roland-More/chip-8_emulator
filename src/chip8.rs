@@ -2,6 +2,8 @@
 use std::fs;
 use std::io;
 
+use crate::FONTSET;
+
 // Struct for the chip's internals
 pub struct Chip8 {
     pub registers: [u8; 16],
@@ -22,9 +24,10 @@ pub struct Chip8 {
 }
 
 impl Chip8 {
-    // Everything zeroed
+    // Everything starts at zero, except:
+    // Default sprites (0x000 - 0x050 in memory)
     pub fn new() -> Chip8 {
-        Chip8 {
+        let mut chip8 = Chip8 {
             registers: [0; 16],
             index_reg: 0,
             stack: [0; 32],
@@ -34,7 +37,14 @@ impl Chip8 {
             framebuffer: [false; 2048],
             pc: 0,
             memory: [0; 4096]
-        }
+        };
+        const START_ADDR: usize = 0x000;
+        const END_ADDR: usize = START_ADDR + FONTSET.len();
+
+        // 3. Copy the fontset array into the memory slice
+        chip8.memory[START_ADDR..END_ADDR].copy_from_slice(&FONTSET);
+
+        chip8
     }
     // Loads the rom as raw data into the addressale memory by filename
     pub fn load_rom(&mut self, rom: &str) -> io::Result<()> {

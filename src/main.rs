@@ -1,9 +1,12 @@
+use minifb::{Key, Window, WindowOptions};
+
 mod chip8;
 use chip8::Chip8;
 
-mod instructions;
+mod fontset;
+use fontset::FONTSET;
 
-use minifb::{Key, Window, WindowOptions};
+mod instructions;
 
 // window size
 const WIDTH: usize = 64;
@@ -50,7 +53,7 @@ fn main() -> Result<(), u32> {
         chip.exec_next();
 
         // Translate the internal buffer to the window buffer
-        // fuses buffer and chip.framebuffer and iterates over them returning tuples
+        // The loop fuses buffer and chip.framebuffer and iterates over them returning tuples
         for (pixel, &is_white) in buffer.iter_mut().zip(chip.framebuffer.iter()) {
             *pixel = if is_white { 0xFFFFFF } else { 0x000000 };
         }
