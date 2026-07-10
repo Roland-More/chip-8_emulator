@@ -2,6 +2,8 @@
 use std::fs;
 use std::io;
 
+use minifb::{Window, Key};
+
 use crate::FONTSET;
 
 // Struct for the chip's internals
@@ -36,7 +38,7 @@ impl Chip8 {
             sound_t: 0,
             framebuffer: [false; 2048],
             pc: 0,
-            memory: [0; 4096]
+            memory: [0; 4096],
         };
         const START_ADDR: usize = 0x000;
         const END_ADDR: usize = START_ADDR + FONTSET.len();
@@ -58,5 +60,28 @@ impl Chip8 {
         }
 
         Ok(())
+    }
+    // Translates from 0-F to minifb's types and checks if a key is pressed
+    pub fn check_key(key: u8, window: &Window) -> bool {
+        match key {
+            0x00 => { return window.is_key_down(Key::NumPad0) }
+            0x01 => { return window.is_key_down(Key::NumPad1) }
+            0x02 => { return window.is_key_down(Key::NumPad2) }
+            0x03 => { return window.is_key_down(Key::NumPad3) }
+            0x04 => { return window.is_key_down(Key::NumPad4) }
+            0x05 => { return window.is_key_down(Key::NumPad5) }
+            0x06 => { return window.is_key_down(Key::NumPad6) }
+            0x07 => { return window.is_key_down(Key::NumPad7) }
+            0x08 => { return window.is_key_down(Key::NumPad8) }
+            0x09 => { return window.is_key_down(Key::NumPad9) }
+            0x0A => { return window.is_key_down(Key::A) }
+            0x0B => { return window.is_key_down(Key::B) }
+            0x0C => { return window.is_key_down(Key::C) }
+            0x0D => { return window.is_key_down(Key::D) }
+            0x0E => { return window.is_key_down(Key::E) }
+            0x0F => { return window.is_key_down(Key::F) }
+
+            _ => false
+        }
     }
 }

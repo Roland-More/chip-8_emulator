@@ -1,11 +1,13 @@
 // This module contains the logic for all the instructions of the Chip-8 specification
 use rand;
 
+use minifb::Window;
+
 use crate::Chip8;
 
 impl Chip8 {
     // Process the next instruction
-    pub fn exec_next(&mut self) {
+    pub fn exec_next(&mut self, window: &Window) {
         // fetch + decode instruction opcode
         let opcode = ((self.memory[self.pc as usize] as u16) << 8) |
                         (self.memory[(self.pc + 1) as usize] as u16);
@@ -225,6 +227,22 @@ impl Chip8 {
                             *pixel ^= bit;
                         }
                     }
+                }
+            }
+            // Ex9E - SKP Vx
+            // Skip next instruction if key with the value of Vx is pressed. Checks the keyboard, and if the key corresponding
+            // to the value of Vx is currently in the down position, PC is increased by 2.
+            _ if opcode & 0xF0FF == 0xE09E => {
+                if Chip8::check_key(self.registers[vx], window) {
+                    self.pc += 2;
+                }
+            }
+            // ExA1 - SKNP Vx
+            // Skip next instruction if key with the value of Vx is not pressed. Checks the keyboard, and if the key
+            // corresponding to the value of Vx is currently in the up position, PC is increased by 2.
+            _ if opcode & 0xF0FF == 0xE0A1 => {
+                if !Chip8::check_key(self.registers[vx], window) {
+                    self.pc += 2;
                 }
             }
 
