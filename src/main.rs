@@ -48,17 +48,19 @@ fn main() -> Result<(), u32> {
     }
 
     // Mainloop
+    const INSTRUCTIONS_PER_FRAME: usize = 10; // aiming for 600 instructions per second
     while window.is_open() && !window.is_key_down(Key::Escape) {
-        // Process the next instruction
-        chip.exec_next(&window);
+        // Process instructions
+        for _ in 0..INSTRUCTIONS_PER_FRAME {
+            chip.exec_next(&window);
+        }
 
         // Translate the emulated buffer to the window buffer
         // The loop fuses buffer and chip.framebuffer and iterates over them returning tuples
         for (pixel, &is_white) in buffer.iter_mut().zip(chip.framebuffer.iter()) {
             *pixel = if is_white { 0xFFFFFF } else { 0x000000 };
         }
-
-        // render
+        // render at 60Hz
         window.update_with_buffer(&buffer, WIDTH, HEIGHT).unwrap();
     }
 

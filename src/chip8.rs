@@ -8,14 +8,13 @@ use crate::FONTSET;
 
 // Struct for the chip's internals
 pub struct Chip8 {
-    pub registers: [u8; 16],
+    pub v: [u8; 16],
     pub index_reg: u16,
-
     pub stack: [u16; 32],
     pub stack_ptr: u8,
 
-    delay_t: u8,
-    sound_t: u8,
+    pub delay_t: u8,
+    pub sound_t: u8,
 
     pub framebuffer: [bool; 2048], // 64 * 32 = 2048
 
@@ -30,7 +29,7 @@ impl Chip8 {
     // Default sprites (0x000 - 0x050 in memory)
     pub fn new() -> Chip8 {
         let mut chip8 = Chip8 {
-            registers: [0; 16],
+            v: [0; 16],
             index_reg: 0,
             stack: [0; 32],
             stack_ptr: 0,
@@ -74,14 +73,37 @@ impl Chip8 {
             0x07 => { return window.is_key_down(Key::NumPad7) }
             0x08 => { return window.is_key_down(Key::NumPad8) }
             0x09 => { return window.is_key_down(Key::NumPad9) }
-            0x0A => { return window.is_key_down(Key::A) }
-            0x0B => { return window.is_key_down(Key::B) }
-            0x0C => { return window.is_key_down(Key::C) }
-            0x0D => { return window.is_key_down(Key::D) }
-            0x0E => { return window.is_key_down(Key::E) }
-            0x0F => { return window.is_key_down(Key::F) }
+            0x0A => { return window.is_key_down(Key::      A) }
+            0x0B => { return window.is_key_down(Key::      B) }
+            0x0C => { return window.is_key_down(Key::      C) }
+            0x0D => { return window.is_key_down(Key::      D) }
+            0x0E => { return window.is_key_down(Key::      E) }
+            0x0F => { return window.is_key_down(Key::      F) }
 
             _ => false
         }
+    }
+
+    // Translates from 0-F to minifb's types, checks if any key has been pressed,
+    // if yes then returns the value from 0x00 to 0x0F
+    pub fn check_all_keys(window: &Window) -> Option<u8> {
+        if window.is_key_down(Key::NumPad0) { return Some(0x00) }
+        if window.is_key_down(Key::NumPad1) { return Some(0x01) }
+        if window.is_key_down(Key::NumPad2) { return Some(0x02) }
+        if window.is_key_down(Key::NumPad3) { return Some(0x03) }
+        if window.is_key_down(Key::NumPad4) { return Some(0x04) }
+        if window.is_key_down(Key::NumPad5) { return Some(0x05) }
+        if window.is_key_down(Key::NumPad6) { return Some(0x06) }
+        if window.is_key_down(Key::NumPad7) { return Some(0x07) }
+        if window.is_key_down(Key::NumPad8) { return Some(0x08) }
+        if window.is_key_down(Key::NumPad9) { return Some(0x09) }
+        if window.is_key_down(Key::      A) { return Some(0x0A) }
+        if window.is_key_down(Key::      B) { return Some(0x0B) }
+        if window.is_key_down(Key::      C) { return Some(0x0C) }
+        if window.is_key_down(Key::      D) { return Some(0x0D) }
+        if window.is_key_down(Key::      E) { return Some(0x0E) }
+        if window.is_key_down(Key::      F) { return Some(0x0F) }
+
+        None
     }
 }
