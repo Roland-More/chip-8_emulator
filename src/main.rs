@@ -1,4 +1,6 @@
 use minifb::{Key, Window, WindowOptions};
+use rodio::source::{SineWave, Source};
+use rodio::{DeviceSinkBuilder, Player};
 
 mod chip8;
 use chip8::Chip8;
@@ -14,6 +16,17 @@ const HEIGHT: usize = 32;
 
 
 fn main() -> Result<(), u32> {
+    // ---- Audio ----
+    // audio stream init
+    let handle = DeviceSinkBuilder::open_default_sink().expect("Failed to open audio device");
+    // audio sink controller
+    let player = Player::connect_new(&handle.mixer());
+    // Generate a continuous beep
+    // make it repeat infinitely so its manually controllable
+    let beep = SineWave::new(440.0).amplify(0.20).repeat_infinite();
+    player.append(beep);
+    player.pause();
+
     // ---- Window ----
     // Holds window's pixel data
     // Format is 0x00RRGGBB.
@@ -54,6 +67,9 @@ fn main() -> Result<(), u32> {
         for _ in 0..INSTRUCTIONS_PER_FRAME {
             chip.exec_next(&window);
         }
+
+        // tick timers at 60Hz
+        chip.tick_timers(&player);
 
         // Translate the emulated buffer to the window buffer
         // The loop fuses buffer and chip.framebuffer and iterates over them returning tuples

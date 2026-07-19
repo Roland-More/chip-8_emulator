@@ -1,5 +1,5 @@
 // This module contains the logic for all the instructions of the Chip-8 specification
-use rand::{self, seq::index};
+use rand;
 
 use minifb::Window;
 
@@ -29,7 +29,7 @@ impl Chip8 {
             // Return from a subroutine.The interpreter sets the program counter to the address at the top of the stack,
             // then subtracts 1 from the stack pointer.
             0x00EE => {
-                // The stack pointer should never be 0 when this instruction get executed, the program is broken
+                // The stack pointer should never be 0 when this instruction gets executed, the program is broken
                 if self.stack_ptr == 0 {
                     eprintln!("Error: Stack Underflow! RET called while stack pointer is 0.");
                     // Handle the graceful crash/halt here
@@ -243,8 +243,6 @@ impl Chip8 {
             _ if opcode & 0xF0FF == 0xE0A1 => {
                 if !Chip8::check_key(self.v[x], window) {
                     self.pc += 2;
-                } else {
-                    println!("Registered key press {0}", self.v[x]);
                 }
             }
 
@@ -290,6 +288,34 @@ impl Chip8 {
                     // font. To obtain this value, multiply VX by 5 (all font data stored in first 80 bytes of memory).
                     0x29 => {
                         self.index_reg = (self.v[x] * 5) as u16;
+                    }
+                    // Fx33 - LD B, Vx
+                    // Store BCD representation of Vx in memory locations I, I+1, and I+2. The interpreter takes the decimal
+                    // value of Vx, and places the hundreds digit in memory at location in I, the tens digit at location I+1, and
+                    // the ones digit at location I+2.
+                    0x33 => {
+                        // store Vx because its gonna be edited
+                        let mut vx_num = self.v[x];
+                        for i in 2..=0 {
+                            self.memory[self.index_reg as usize + i] = vx_num % 10;
+                            vx_num /= 10;
+                        }
+                    }
+                    // Fx55 - LD [I], Vx
+                    // Stores V0 to VX in memory starting at address I. I is then set to I + x + 1.
+                    0x55 => {
+                        for i in 0..=x {
+                            self.memory[self.index_reg as usize] = self.v[i];
+                            self.index_reg += 1;
+                        }
+                    }
+                    // Fx65 - LD Vx, [I]
+                    // Fills V0 to VX with values from memory starting at address I. I is then set to I + x + 1.
+                    0x65 => {
+                        for i in 0..=x {
+                            self.v[i] = self.memory[self.index_reg as usize];
+                            self.index_reg += 1;
+                        }
                     }
 
                     _ => {

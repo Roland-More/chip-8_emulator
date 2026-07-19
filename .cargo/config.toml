@@ -1,0 +1,3 @@
+[env]
+# Minifb doesnt register numlock state on some wayland compositors so force X11
+WAYLAND_DISPLAY = { value = "", force = true }

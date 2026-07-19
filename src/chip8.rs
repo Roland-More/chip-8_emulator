@@ -3,6 +3,7 @@ use std::fs;
 use std::io;
 
 use minifb::{Window, Key};
+use rodio::Player;
 
 use crate::FONTSET;
 
@@ -60,6 +61,20 @@ impl Chip8 {
 
         Ok(())
     }
+    // ticks the timers (does not manage timing)
+    pub fn tick_timers(&mut self, player: &Player) {
+        if self.delay_t > 0 {
+            self.delay_t -= 1;
+        }
+        if self.sound_t > 0 {
+            if player.is_paused() {
+                player.play();
+            }
+            self.sound_t -= 1;
+        } else if !player.is_paused() {
+            player.pause();
+        }
+    }
     // Translates from 0-F to minifb's types and checks if a key is pressed
     pub fn check_key(key: u8, window: &Window) -> bool {
         match key {
@@ -83,7 +98,6 @@ impl Chip8 {
             _ => false
         }
     }
-
     // Translates from 0-F to minifb's types, checks if any key has been pressed,
     // if yes then returns the value from 0x00 to 0x0F
     pub fn check_all_keys(window: &Window) -> Option<u8> {
